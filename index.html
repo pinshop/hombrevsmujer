@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Girls vs Boys - TikTok LIVE Battle</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Librerías -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.4.1/socket.io.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/tsparticles@2/tsparticles.bundle.min.js"></script>
+<script src="connection.js"></script>
+
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:#000;
+    overflow:hidden;
+    font-family:Arial, sans-serif;
+    color:white;
+  }
+
+  #particles {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+
+  .inputFields {
+    padding: 10px;
+    background: rgba(0, 0, 0, 0.7);
+    border-bottom: 1px solid #333;
+    text-align: center;
+    z-index: 20;
+    position: relative;
+  }
+
+  .container{
+    position:relative;
+    width:100vw;
+    height:100vh;
+    display:flex;
+    transition:all 0.3s ease;
+  }
+  .side{
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:flex-end;
+    position:relative;
+    overflow:hidden;
+    transition:width 0.3s ease;
+    padding-bottom:60px;
+  }
+  .girls{background:#ff5ccf;width:50%;}
+  .boys{background:#5ccfff;width:50%;}
+  .divider{
+    position:absolute;
+    top:0;bottom:0;
+    width:10px;
+    background:white;
+    left:50%;
+    transform:translateX(-50%);
+    transition:left 0.3s ease;
+    z-index:5;
+  }
+
+  .character{
+    position:absolute;
+    bottom:5%;
+    text-align:center;
+    transition:transform 0.3s ease;
+    z-index:3;
+  }
+
+  .charTitle{
+    font-size:50px;
+    font-weight:bold;
+    text-shadow: -3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000;
+    margin-bottom:10px;
+  }
+
+  .charScore{
+    font-size:80px;
+    font-weight:bold;
+    text-shadow:-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000;
+    margin-bottom:15px;
+    transition: transform 0.2s ease;
+  }
+
+  .girl{right:0;transform:translateX(-10%);}
+  .boy{left:-40px;bottom:10%;transform:translateX(10%);}
+  .girl img,
+  .boy img{width:360px;}
+  .girl img{transform:scaleX(-1);}
+
+  .fixedGift{
+    position:absolute;
+    width:110px;
+    height:110px;
+    z-index:25;
+    animation:floatGift 2s ease-in-out infinite alternate;
+    transition: opacity 0.5s ease;
+  }
+
+  @keyframes floatGift {
+    0%{transform:translateY(0);}
+    100%{transform:translateY(-10px);}
+  }
+
+  .roseFixed{left:5%;top:42%;}
+  .tiktokFixed{right:5%;top:42%;}
+
+  /* Texto debajo de los gifts */
+  .gift-text {
+    position: absolute;
+    font-size: 20px;
+    font-weight: bold;
+    color: white;
+    text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000;
+    text-align: center;
+    width: 100%;
+    z-index: 25;
+    transition: opacity 0.5s ease;
+  }
+
+  .left-text {
+    left: 8%;
+    top: calc(42% + 110px);
+    transform: translateX(-50%);
+  }
+
+  .right-text {
+    right: 8%;
+    top: calc(42% + 110px);
+    transform: translateX(50%);
+  }
+
+  /* Estilos para las imágenes adicionales */
+  .additionalGift {
+    position: absolute;
+    width: 110px;
+    height: 110px;
+    z-index: 24;
+    transition: opacity 0.5s ease;
+  }
+
+  .capyFixed {
+    right: 5%;
+    top: 62%;
+  }
+
+  .rosquillaFixed {
+    left: 5%;
+    top: 62%;
+  }
+
+  .flash{
+    position:absolute;
+    width:300px;
+    height:300px;
+    background:radial-gradient(circle, rgba(255,255,0,0.8), transparent 70%);
+    filter:blur(15px);
+    pointer-events:none;
+    animation:flashEffect 0.6s ease-out forwards;
+    z-index:10;
+  }
+
+  @keyframes flashEffect {
+    0%{transform:scale(0);opacity:1;}
+    50%{transform:scale(1.3);opacity:0.8;}
+    100%{transform:scale(2.5);opacity:0;}
+  }
+
+  @keyframes screenShake {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(10px, -10px); }
+    50% { transform: translate(-10px, 10px); }
+    75% { transform: translate(5px, -5px); }
+    100% { transform: translate(0, 0); }
+  }
+  .shake { animation: screenShake 0.25s; }
+
+  #donorPopup {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    border: 6px solid white;
+    box-shadow: 0 0 40px rgba(255,255,255,0.8);
+    z-index: 999;
+    opacity: 0;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    overflow: hidden;
+  }
+  #donorPopup.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  #donorPopup img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .comment {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    box-shadow: 0px 0px 10px rgba(255,255,255,0.7);
+    user-select: none;
+    pointer-events: none;
+    z-index:30;
+    overflow: hidden;
+    animation: bounceAndFade 1s ease-out forwards;
+  }
+  .comment img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Nueva animación para las fotos de perfil */
+  @keyframes bounceAndFade {
+    0% {
+      transform: scale(0.3);
+      opacity: 0;
+    }
+    50% {
+      transform: scale(1.2);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+
+  /* Estilos para la animación Kame */
+  #kameAnimation {
+    position: absolute;
+    left: 5%;
+    top: 30%;
+    width: 200px;
+    height: 200px;
+    z-index: 26;
+    display: none;
+  }
+
+  #kameAnimationRight {
+    position: absolute;
+    right: 5%;
+    top: 30%;
+    width: 200px;
+    height: 200px;
+    z-index: 26;
+    display: none;
+  }
+
+  @keyframes kameCharge {
+    0% { transform: scale(0.5); opacity: 0; }
+    50% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  @keyframes kameFire {
+    0% { transform: translateX(0) scale(1); opacity: 1; }
+    100% { transform: translateX(100vw) scale(0.5); opacity: 0; }
+  }
+
+  @keyframes kameFireRight {
+    0% { transform: translateX(0) scale(1); opacity: 1; }
+    100% { transform: translateX(-100vw) scale(0.5); opacity: 0; }
+  }
+
+  /* Estilos para la animación de empuje */
+  .push-animation {
+    position: absolute;
+    width: 200px;
+    height: 200px;
+    pointer-events: none;
+    z-index: 15;
+    background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 70%);
+    border-radius: 50%;
+    filter: blur(10px);
+    animation: pushEffect 0.8s ease-out forwards;
+  }
+
+  @keyframes pushEffect {
+    0% {
+      transform: scale(0.3);
+      opacity: 0.8;
+    }
+    50% {
+      transform: scale(1.2);
+      opacity: 0.6;
+    }
+    100% {
+      transform: scale(1.8);
+      opacity: 0;
+    }
+  }
+
+  .push-text {
+    position: absolute;
+    font-size: 60px;
+    font-weight: bold;
+    color: white;
+    text-shadow: -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000;
+    z-index: 16;
+    pointer-events: none;
+    animation: textPushEffect 0.8s ease-out forwards;
+  }
+
+  @keyframes textPushEffect {
+    0% {
+      transform: scale(0.5);
+      opacity: 0;
+    }
+    30% {
+      transform: scale(1.2);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1.5);
+      opacity: 0;
+    }
+  }
+
+  /* Estilos para el letrero de usuario unido */
+  .user-join-banner {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 20px 40px;
+    font-size: 28px;
+    font-weight: bold;
+    text-transform: uppercase;
+    border-radius: 15px;
+    text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000;
+    z-index: 10000;
+    animation: bannerFadeInOut 2s ease forwards;
+    text-align: center;
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.7);
+    min-width: 300px;
+  }
+
+  .user-join-rosa {
+    background: linear-gradient(135deg, #ff5ccf, #ff0066);
+    color: white;
+    border: 4px solid #ff0066;
+  }
+
+  .user-join-azul {
+    background: linear-gradient(135deg, #5ccfff, #0066ff);
+    color: white;
+    border: 4px solid #0066ff;
+  }
+
+  @keyframes bannerFadeInOut {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.8);
+    }
+    15% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.1);
+    }
+    20% {
+      transform: translate(-50%, -50%) scale(1);
+    }
+    80% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.8);
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="particles"></div>
+
+<div class="inputFields">
+  <p>Escribe el <b>@usuario</b> que está en vivo:</p>
+  <input type="text" id="uniqueIdInput">
+  <input type="button" id="connectButton" value="Conectar">
+  <div id="stateText"></div>
+</div>
+
+<div id="donorPopup"><img id="donorImg"></div>
+
+<div class="container" id="container">
+
+  <div class="side girls" id="girlsSide">
+    <div class="character girl" id="girlChar">
+      <div class="charTitle">MUJERES</div>
+      <div class="charScore" id="girlScore">0</div>
+      <img src="woman.png" alt="Girl">
+    </div>
+  </div>
+
+  <div class="divider" id="divider"></div>
+
+  <div class="side boys" id="boysSide">
+    <div class="character boy" id="boyChar">
+      <div class="charTitle">HOMBRES</div>
+      <div class="charScore" id="boyScore">0</div>
+      <img src="man.png" alt="Boy">
+    </div>
+  </div>
+
+  <img src="rose.png" class="fixedGift roseFixed" id="roseFixed">
+  <img src="tiktok.png" class="fixedGift tiktokFixed" id="tiktokFixed">
+  
+  <!-- Texto debajo de los gifts -->
+  <div class="gift-text left-text">M</div>
+  <div class="gift-text right-text">H</div>
+  
+  <!-- Nuevas imágenes agregadas -->
+  <img src="capy.png" class="additionalGift capyFixed" id="capyFixed">
+  <img src="rosquilla.png" class="additionalGift rosquillaFixed" id="rosquillaFixed">
+  
+  <!-- Imagen para la animación Kame -->
+  <img id="kameAnimation" src="kame.gif" alt="Kame">
+  <img id="kameAnimationRight" src="kame1.gif" alt="Kame">
+</div>
+
+<script>
+let position = 0;
+const maxSteps = 13;
+let girlScore = 0;
+let boyScore = 0;
+
+let countHombre = 0;
+let countMujer = 0;
+
+let isAddingPoints = false;
+
+// Sistema de zonas de usuarios - CORREGIDO
+let userZones = {}; // Almacena en qué zona está cada usuario {username: 'rosa'/'azul'}
+let userJoinShown = {}; // Para controlar que solo se muestre una vez por usuario
+
+const container = document.getElementById("container");
+const divider = document.getElementById("divider");
+const girlScoreEl = document.getElementById("girlScore");
+const boyScoreEl = document.getElementById("boyScore");
+const kameAnimation = document.getElementById("kameAnimation");
+const kameAnimationRight = document.getElementById("kameAnimationRight");
+
+// Control de máximo de fotos de perfil
+const MAX_PROFILE_PICS = 20;
+let activeProfilePics = 0;
+
+// Variables para control de visibilidad
+let roseTiktokVisible = true;
+let capyRosquillaVisible = true;
+
+// Función para mostrar letrero de usuario unido (solo una vez por usuario)
+function showUserJoinBanner(team, username) {
+  // Verificar si ya se mostró el letrero para este usuario
+  if (userJoinShown[username]) {
+    return;
+  }
+  
+  // Marcar como mostrado
+  userJoinShown[username] = true;
+  
+  const banner = document.createElement('div');
+  banner.className = `user-join-banner user-join-${team}`;
+  banner.textContent = `${username} se ha unido a ${team === 'rosa' ? 'Rosa' : 'Azul'}`;
+  
+  document.body.appendChild(banner);
+  banner.offsetHeight;
+  
+  setTimeout(() => {
+    if (banner.parentNode) {
+      banner.remove();
+    }
+  }, 2000);
+}
+
+// Función para ocultar imágenes adicionales
+function hideAdditionalImages() {
+  const capyImg = document.getElementById('capyFixed');
+  const rosquillaImg = document.getElementById('rosquillaFixed');
+  
+  capyImg.style.opacity = '0';
+  rosquillaImg.style.opacity = '0';
+  capyImg.style.pointerEvents = 'none';
+  rosquillaImg.style.pointerEvents = 'none';
+}
+
+function updateScene(){
+  const movePercent = (position / maxSteps) * 50;
+  divider.style.left = `calc(50% + ${movePercent}%)`;
+  document.getElementById('girlsSide').style.width = `${50 + movePercent}%`;
+  document.getElementById('boysSide').style.width = `${50 - movePercent}%`;
+}
+
+function resetRound(){
+  position = 0;
+  updateScene();
+}
+
+function playWinSound() {
+  const winSound = new Audio('win.mp3');
+  winSound.play();
+}
+
+function playPushSound() {
+  const pushSound = new Audio('empuje.mp3');
+  pushSound.play();
+}
+
+function animatePoint(scoreEl){
+  scoreEl.style.transform = "scale(1.5)";
+  setTimeout(()=>{ scoreEl.style.transform = "scale(1)"; }, 150);
+  container.classList.add("shake");
+  setTimeout(() => container.classList.remove("shake"), 250);
+  playWinSound();
+}
+
+function showDonorPicture(url){
+  const popup = document.getElementById("donorPopup");
+  document.getElementById("donorImg").src = url;
+  popup.classList.add("show");
+  setTimeout(()=> popup.classList.remove("show"), 3000);
+}
+
+function showFlash(x, y, color){
+  const flash = document.createElement('div');
+  flash.className = 'flash';
+  flash.style.background = `radial-gradient(circle, ${color}, transparent 70%)`;
+  flash.style.left = `${x - 150}px`;
+  flash.style.top = `${y - 150}px`;
+  container.appendChild(flash);
+  setTimeout(()=>flash.remove(), 600);
+}
+
+// Función para mostrar animación de empuje con ¡!
+function showPushAnimation(isLeftPush) {
+  playPushSound();
+  
+  const pushAnim = document.createElement('div');
+  pushAnim.className = 'push-animation';
+  
+  const pushText = document.createElement('div');
+  pushText.className = 'push-text';
+  pushText.textContent = '¡!';
+  pushText.style.color = isLeftPush ? '#ff5ccf' : '#5ccfff';
+  
+  if (isLeftPush) {
+    // Empuje hacia la izquierda (Azul)
+    pushAnim.style.left = '70%';
+    pushAnim.style.top = '50%';
+    pushAnim.style.background = 'radial-gradient(circle, rgba(92,207,255,0.8) 0%, rgba(92,207,255,0) 70%)';
+    
+    pushText.style.left = '70%';
+    pushText.style.top = '50%';
+    pushText.style.transform = 'translate(-50%, -50%)';
+  } else {
+    // Empuje hacia la derecha (Rosa)
+    pushAnim.style.left = '30%';
+    pushAnim.style.top = '50%';
+    pushAnim.style.background = 'radial-gradient(circle, rgba(255,92,207,0.8) 0%, rgba(255,92,207,0) 70%)';
+    
+    pushText.style.left = '30%';
+    pushText.style.top = '50%';
+    pushText.style.transform = 'translate(-50%, -50%)';
+  }
+  
+  container.appendChild(pushAnim);
+  container.appendChild(pushText);
+  
+  setTimeout(() => {
+    pushAnim.remove();
+    pushText.remove();
+  }, 800);
+}
+
+function checkWin(){
+  if(position > maxSteps) position = maxSteps;
+  if(position < -maxSteps) position = -maxSteps;
+  updateScene();
+
+  if(position >= maxSteps){
+    girlScore++;
+    girlScoreEl.textContent = girlScore;
+    const rect = girlScoreEl.getBoundingClientRect();
+    showFlash(rect.left, rect.top, "rgba(255,192,255,0.8)");
+    animatePoint(girlScoreEl);
+    resetRound();
+
+  } else if(position <= -maxSteps){
+    boyScore++;
+    boyScoreEl.textContent = boyScore;
+    const rect = boyScoreEl.getBoundingClientRect();
+    showFlash(rect.left, rect.top, "rgba(150,220,255,0.8)");
+    animatePoint(boyScoreEl);
+    resetRound();
+  }
+}
+
+function addPointsWithPauses(totalPoints, isForGirls, pointsPerBatch = 13, pauseDuration = 1000) {
+  if (isAddingPoints) return;
+  isAddingPoints = true;
+  
+  let pointsAdded = 0;
+  
+  function addBatch() {
+    let batchPoints = 0;
+    const batchInterval = setInterval(() => {
+      if (isForGirls) {
+        position++;
+        if (batchPoints % 3 === 0) {
+          showPushAnimation(false);
+        }
+      } else {
+        position--;
+        if (batchPoints % 3 === 0) {
+          showPushAnimation(true);
+        }
+      }
+      pointsAdded++;
+      batchPoints++;
+      
+      updateScene();
+      checkWin();
+      
+      if (pointsAdded >= totalPoints || batchPoints >= pointsPerBatch) {
+        clearInterval(batchInterval);
+        
+        if (pointsAdded < totalPoints) {
+          setTimeout(addBatch, pauseDuration);
+        } else {
+          isAddingPoints = false;
+        }
+      }
+    }, 100);
+  }
+  
+  addBatch();
+}
+
+function activateKameAnimation() {
+  kameAnimation.style.display = "block";
+  kameAnimation.style.animation = "kameCharge 1s forwards";
+  
+  const kameSound = new Audio('kamehame.mp3');
+  kameSound.play();
+  
+  setTimeout(() => {
+    kameAnimation.style.animation = "kameFire 1.5s forwards";
+    
+    setTimeout(() => {
+      kameAnimation.style.display = "none";
+      kameAnimation.style.animation = "";
+    }, 1500);
+  }, 1000);
+}
+
+function activateKameAnimationRight() {
+  kameAnimationRight.style.display = "block";
+  kameAnimationRight.style.animation = "kameCharge 1s forwards";
+  
+  const kameSound = new Audio('kamehame.mp3');
+  kameSound.play();
+  
+  setTimeout(() => {
+    kameAnimationRight.style.animation = "kameFireRight 1.5s forwards";
+    
+    setTimeout(() => {
+      kameAnimationRight.style.display = "none";
+      kameAnimationRight.style.animation = "";
+    }, 1500);
+  }, 1000);
+}
+
+// Función para registrar usuario en una zona
+function registerUserInZone(username, zone) {
+  userZones[username] = zone;
+  console.log(`Usuario ${username} registrado en zona ${zone}`);
+}
+
+// Función para obtener la zona de un usuario
+function getUserZone(username) {
+  return userZones[username] || null;
+}
+
+// Función para procesar gift empujando hacia la MISMA zona del usuario
+function processGiftToSameZone(giftId, username) {
+  const userZone = getUserZone(username);
+  
+  if (!userZone) {
+    // Si el usuario no está registrado, usar comportamiento por defecto según el gift
+    console.log(`Usuario ${username} no registrado, usando comportamiento por defecto`);
+    if (giftId === 5655) {
+      // Gift 5655 por defecto empuja hacia Rosa (derecha)
+      position++;
+      showPushAnimation(false);
+    } else if (giftId === 5269) {
+      // Gift 5269 por defecto empuja hacia Azul (izquierda)
+      position--;
+      showPushAnimation(true);
+    }
+    checkWin();
+    return;
+  }
+  
+  console.log(`Procesando gift ${giftId} de ${username} en zona ${userZone}`);
+  
+  // Lógica CORREGIDA: empujar hacia la MISMA zona del usuario
+  if (userZone === 'azul') {
+    // Usuario en Azul → empuja hacia Azul (izquierda)
+    position--;
+    showPushAnimation(true);
+    console.log(`Empuje hacia Azul (izquierda) desde zona Azul`);
+  } else if (userZone === 'rosa') {
+    // Usuario en Rosa → empuja hacia Rosa (derecha)
+    position++;
+    showPushAnimation(false);
+    console.log(`Empuje hacia Rosa (derecha) desde zona Rosa`);
+  }
+  
+  checkWin();
+}
+
+function startRoseTiktokCycle() {
+  const roseImg = document.getElementById('roseFixed');
+  const tiktokImg = document.getElementById('tiktokFixed');
+  const leftText = document.querySelector('.left-text');
+  const rightText = document.querySelector('.right-text');
+  
+  function showRoseTiktok() {
+    roseTiktokVisible = true;
+    roseImg.style.opacity = '1';
+    tiktokImg.style.opacity = '1';
+    leftText.style.opacity = '1';
+    rightText.style.opacity = '1';
+    
+    roseImg.style.pointerEvents = 'auto';
+    tiktokImg.style.pointerEvents = 'auto';
+    
+    setTimeout(hideRoseTiktok, 5000);
+  }
+  
+  function hideRoseTiktok() {
+    roseTiktokVisible = false;
+    roseImg.style.opacity = '0';
+    tiktokImg.style.opacity = '0';
+    leftText.style.opacity = '0';
+    rightText.style.opacity = '0';
+    
+    roseImg.style.pointerEvents = 'none';
+    tiktokImg.style.pointerEvents = 'none';
+    
+    setTimeout(showRoseTiktok, 25000);
+  }
+  
+  showRoseTiktok();
+}
+
+function startCapyRosquillaCycle() {
+  const capyImg = document.getElementById('capyFixed');
+  const rosquillaImg = document.getElementById('rosquillaFixed');
+  
+  function showCapyRosquilla() {
+    capyRosquillaVisible = true;
+    capyImg.style.opacity = '1';
+    rosquillaImg.style.opacity = '1';
+    capyImg.style.pointerEvents = 'auto';
+    rosquillaImg.style.pointerEvents = 'auto';
+    
+    setTimeout(hideCapyRosquilla, 1000);
+  }
+  
+  function hideCapyRosquilla() {
+    capyRosquillaVisible = false;
+    capyImg.style.opacity = '0';
+    rosquillaImg.style.opacity = '0';
+    capyImg.style.pointerEvents = 'none';
+    rosquillaImg.style.pointerEvents = 'none';
+    
+    setTimeout(showCapyRosquilla, 59000);
+  }
+  
+  showCapyRosquilla();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  startRoseTiktokCycle();
+  startCapyRosquillaCycle();
+});
+
+document.addEventListener("keydown", e=>{
+  if(e.key==="1"){ 
+    // Empuje hacia la derecha (Rosa)
+    position++;
+    showPushAnimation(false);
+    checkWin();
+  }
+  if(e.key==="2"){ 
+    // Empuje hacia la izquierda (Azul)
+    position--;
+    showPushAnimation(true);
+    checkWin();
+  }
+  if(e.key==="3"){ 
+    activateKameAnimation();
+    setTimeout(() => {
+      addPointsWithPauses(22, true, 13, 1000);
+    }, 1000);
+  }
+  if(e.key==="4"){ 
+    activateKameAnimationRight();
+    setTimeout(() => {
+      addPointsWithPauses(22, false, 13, 1000);
+    }, 1000);
+  }
+  
+  // Teclas para probar los letreros y registrar usuarios
+  if(e.key==="5"){ 
+    if (!userJoinShown['TestUsuario']) {
+      showUserJoinBanner('rosa', 'TestUsuario');
+    }
+    registerUserInZone('TestUsuario', 'rosa');
+    console.log('Usuario TestUsuario registrado en Rosa');
+  }
+  if(e.key==="6"){ 
+    if (!userJoinShown['TestUsuario2']) {
+      showUserJoinBanner('azul', 'TestUsuario2');
+    }
+    registerUserInZone('TestUsuario2', 'azul');
+    console.log('Usuario TestUsuario2 registrado en Azul');
+  }
+  
+  // Tecla 7 para probar gift 5655 desde zona azul (debería empujar izquierda)
+  if(e.key==="7"){ 
+    console.log('Probando gift 5655 desde zona Azul');
+    registerUserInZone('TestAzulUser', 'azul');
+    processGiftToSameZone(5655, 'TestAzulUser');
+  }
+  
+  // Tecla 8 para probar gift 5269 desde zona rosa (debería empujar derecha)
+  if(e.key==="8"){ 
+    console.log('Probando gift 5269 desde zona Rosa');
+    registerUserInZone('TestRosaUser', 'rosa');
+    processGiftToSameZone(5269, 'TestRosaUser');
+  }
+  
+  // Tecla 9 para ver usuarios registrados
+  if(e.key==="9"){ 
+    console.log('Usuarios registrados:', userZones);
+    console.log('Letreros mostrados:', userJoinShown);
+  }
+});
+
+document.getElementById('roseFixed').addEventListener('click', ()=>{ 
+  position++;
+  showPushAnimation(false);
+  checkWin();
+});
+
+document.getElementById('tiktokFixed').addEventListener('click', ()=>{ 
+  position--;
+  showPushAnimation(true);
+  checkWin();
+});
+
+/************* COMENTARIOS *************/
+const comments = [];
+function createComment(u, pic, txt){
+  if (activeProfilePics >= MAX_PROFILE_PICS) {
+    return;
+  }
+  
+  const div = document.createElement("div");
+  div.className = "comment";
+  div.innerHTML = `<img src="${pic}" alt="${u}">`;
+  document.body.appendChild(div);
+
+  let x = Math.random()* (window.innerWidth - 40);
+  let y = Math.random()* (window.innerHeight - 40);
+  let dx = (Math.random()*2+1)*(Math.random()<0.5?-1:1);
+  let dy = (Math.random()*2+1)*(Math.random()<0.5?-1:1);
+
+  comments.push({el:div, x, y, dx, dy});
+  div.style.left = x+"px";
+  div.style.top = y+"px";
+  
+  activeProfilePics++;
+
+  setTimeout(()=> {
+    div.remove();
+    activeProfilePics--;
+  }, 1000);
+}
+
+function animateComments(){
+  comments.forEach(c=>{
+    c.x+=c.dx; c.y+=c.dy;
+    if(c.x<=0 || c.x+c.el.offsetWidth>=innerWidth) c.dx*=-1;
+    if(c.y<=0 || c.y+c.el.offsetHeight>=innerHeight) c.dy*=-1;
+    c.el.style.left = c.x+"px";
+    c.el.style.top = c.y+"px";
+  });
+  requestAnimationFrame(animateComments);
+}
+animateComments();
+
+/************* CONEXIÓN TIKTOK - ACTUALIZADA *************/
+let backendUrl = "https://tiktok-chat-reader-nh9k.onrender.com/";
+let connection = new TikTokIOConnection(backendUrl);
+
+$("#connectButton").click(connect);
+$("#uniqueIdInput").on("keyup", e => { 
+    if (e.key === "Enter") connect(); 
+});
+
+function connect(){
+    let username = $("#uniqueIdInput").val().trim();
+    
+    if(!username) {
+        $("#stateText").text("⚠️ Escribe un usuario");
+        return;
+    }
+    
+    // Limpiar @ si lo incluyen
+    username = username.replace('@', '');
+    
+    $("#stateText").text("🔗 Conectando a @" + username + "...");
+    
+    // Limpiar conexión anterior si existe
+    try {
+        connection.disconnect();
+    } catch(e) {}
+    
+    // Resetear control de letreros mostrados al conectar a nuevo live
+    userJoinShown = {};
+    
+    // Intentar conectar
+    connection.connect(username, { enableExtendedGiftInfo: true })
+    .then(state => {
+        $("#stateText").text(`✅ Conectado a ${state.uniqueId} (Room: ${state.roomId})`);
+    })
+    .catch(err => {
+        let errorMsg = "❌ Error: ";
+        
+        if(err.includes("not live") || err.includes("521") || err.includes("SignatureError")) {
+            errorMsg += "Usuario no está en vivo o error de conexión. Verifica que el usuario esté transmitiendo.";
+        } else if(err.includes("not found")) {
+            errorMsg += "Usuario no encontrado";
+        } else {
+            errorMsg += err;
+        }
+        
+        $("#stateText").text(errorMsg);
+        console.error("Error de conexión:", err);
+    });
+}
+
+// Manejar desconexión
+connection.on("disconnected", () => {
+    $("#stateText").text("🔴 Desconectado");
+});
+
+/************* EVENTOS - CORREGIDOS *************/
+connection.on("chat", d=>{
+  createComment(d.nickname, d.profilePictureUrl, d.comment);
+
+  let txt = d.comment.toLowerCase();
+  let username = d.nickname || "Usuario";
+
+  // Detectar comentarios para hombres
+  if(txt.includes("hombre") || txt === "h" || txt === "boy" || 
+     txt === " hombre" || txt === "h " || txt === "boy " ||
+     txt.startsWith("h ") || txt.startsWith("hombre ") || txt.startsWith("boy ")) {
+    
+    // Mostrar letrero solo si no se ha mostrado antes para este usuario
+    if (!userJoinShown[username]) {
+      showUserJoinBanner('azul', username);
+    }
+    
+    // Registrar usuario en zona azul
+    registerUserInZone(username, 'azul');
+    
+    countHombre++;
+    if(countHombre >= 7){
+      countHombre = 0;
+      // Empuje desde Azul hacia Azul (izquierda) - CORREGIDO
+      position--;
+      showPushAnimation(true);
+      showDonorPicture(d.profilePictureUrl);
+      checkWin();
+    }
+  }
+
+  // Detectar comentarios para mujeres
+  if(txt.includes("mujer") || txt === "m" || txt === "girl" ||
+     txt === " mujer" || txt === "m " || txt === "girl " ||
+     txt.startsWith("m ") || txt.startsWith("mujer ") || txt.startsWith("girl ")) {
+    
+    // Mostrar letrero solo si no se ha mostrado antes para este usuario
+    if (!userJoinShown[username]) {
+      showUserJoinBanner('rosa', username);
+    }
+    
+    hideAdditionalImages();
+    // Registrar usuario en zona rosa
+    registerUserInZone(username, 'rosa');
+    
+    countMujer++;
+    if(countMujer >= 7){
+      countMujer = 0;
+      // Empuje desde Rosa hacia Rosa (derecha) - CORREGIDO
+      position++;
+      showPushAnimation(false);
+      showDonorPicture(d.profilePictureUrl);
+      checkWin();
+    }
+  }
+});
+
+connection.on("gift", d=>{
+  if(!d.giftId) return;
+
+  showDonorPicture(d.profilePictureUrl);
+
+  const username = d.nickname || "Usuario";
+  const giftId = d.giftId;
+
+  // Registrar usuario si no está registrado (en caso de que solo envíe gift sin comentar)
+  if (!getUserZone(username)) {
+    // Por defecto, si envía gift 5655 se asume Rosa, si envía 5269 se asume Azul
+    if (giftId === 5655) {
+      // Mostrar letrero si es la primera vez
+      if (!userJoinShown[username]) {
+        showUserJoinBanner('rosa', username);
+      }
+      registerUserInZone(username, 'rosa');
+    } else if (giftId === 5269) {
+      // Mostrar letrero si es la primera vez
+      if (!userJoinShown[username]) {
+        showUserJoinBanner('azul', username);
+      }
+      registerUserInZone(username, 'azul');
+    }
+  }
+
+  console.log(`Gift recibido: ${giftId} de ${username} (zona: ${getUserZone(username)})`);
+
+  // Regalos especiales con animaciones específicas
+  if(giftId === 5879){ 
+    // Rosquilla - 22 puntos progresivos para mujeres (Rosa)
+    // Verificar zona del usuario para determinar dirección
+    const userZone = getUserZone(username);
+    if (userZone === 'azul') {
+      // Si está en Azul, empuja hacia Azul (22 puntos)
+      activateKameAnimationRight();
+      setTimeout(() => {
+        addPointsWithPauses(22, false, 13, 1000);
+      }, 1000);
+    } else {
+      // Por defecto o si está en Rosa, empuja hacia Rosa
+      activateKameAnimation();
+      setTimeout(() => {
+        addPointsWithPauses(22, true, 13, 1000);
+      }, 1000);
+    }
+  }
+  else if(giftId === 14488){ 
+    // Capibara - 22 puntos progresivos para hombres (Azul)
+    // Verificar zona del usuario para determinar dirección
+    const userZone = getUserZone(username);
+    if (userZone === 'rosa') {
+      // Si está en Rosa, empuja hacia Rosa (22 puntos)
+      activateKameAnimation();
+      setTimeout(() => {
+        addPointsWithPauses(22, true, 13, 1000);
+      }, 1000);
+    } else {
+      // Por defecto o si está en Azul, empuja hacia Azul
+      activateKameAnimationRight();
+      setTimeout(() => {
+        addPointsWithPauses(22, false, 13, 1000);
+      }, 1000);
+    }
+  }
+  else if(giftId === 5655 || giftId === 5269) {
+    // Regalos 5655 (Rosa) y 5269 (TikTok) - empujan hacia la MISMA zona del usuario
+    processGiftToSameZone(giftId, username);
+  }
+});
+
+tsParticles.load("particles", {
+  particles:{ number:{value:120}, size:{value:2}, move:{enable:true,speed:1} }
+});
+</script>
+</body>
+</html>
